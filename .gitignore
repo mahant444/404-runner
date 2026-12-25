@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.apk
+*.keystore
+*.jks
+google-services.json
+.env
+app.db

@@ -1,0 +1,97 @@
+rules_version = '2';
+
+// 404 Runner — EQUAL RULES FOR ALL PLAYERS. No partiality, no admin or
+// VIP bypass in these rules: every signed-in player gets exactly the
+// same rights, the same caps and the same anti-cheat validation.
+// Deploy: Firebase Console -> Firestore Database -> Rules -> paste ->
+// Publish. (Or: firebase deploy --only firestore:rules)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isInt(v) {
+      return v is int;
+    }
+    // Genuine-run maths, identical to client + server validation:
+    // score = distPx/22 + bits*25 + bossBonus(max 4500), course 1400m.
+    function plausibleRun(d) {
+      return isInt(d.score) && isInt(d.bits) && isInt(d.distance)
+        && d.score >= 0 && d.bits >= 0
+        && d.distance >= 0 && d.distance <= 2000
+        && d.bits <= 2 * d.distance + 100
+        && d.score >= 25 * d.bits
+        && d.score <= 3 * d.distance + 25 * d.bits + 4500;
+    }
+    function validPlayerDoc(d) {
+      return d.keys().hasOnly([
+          'name', 'wallet', 'owned', 'equippedGun', 'equippedSkin',
+          'unlockedBosses', 'completedTerrains', 'selectedTerrain',
+          'updatedAt'
+        ])
+        && d.name is string && d.name.size() <= 16
+        && isInt(d.wallet) && d.wallet >= 0 && d.wallet <= 100000
+        && d.owned is list && d.owned.size() <= 12
+        && d.equippedGun is string && d.equippedGun.size() <= 24
+        && d.equippedSkin is string && d.equippedSkin.size() <= 24
+        && d.unlockedBosses is list && d.unlockedBosses.size() <= 7
+        && d.completedTerrains is list && d.completedTerrains.size() <= 4
+        && d.selectedTerrain in ['normal', 'rain', 'autumn', 'snow']
+        && isInt(d.updatedAt)
+        && d.updatedAt <= request.time.toMillis() + 300000;
+    }
+
+    // Cloud save: each player can read/write ONLY their own document,
+    // with the same field whitelist and caps for everyone. (Path matches
+    // the rules already published in Firebase Console: users/{uid}.)
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && validPlayerDoc(request.resource.data);
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Leaderboard: one best-run document per player at
+    // leaderboard/{uid} (matches the published rules). Every signed-in
+    // player may read; you may create/update ONLY your own entry, only
+    // with a mathematically possible run, and the score can never go
+    // down. Nobody can delete any entry. No exceptions.
+    match /leaderboard/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+             'uid', 'name', 'score', 'bits', 'distance', 'terrain',
+             'createdAt'
+           ])
+        && request.resource.data.uid == uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 16
+        && request.resource.data.terrain in ['normal', 'rain', 'autumn', 'snow']
+        && plausibleRun(request.resource.data)
+        && isInt(request.resource.data.createdAt)
+        && request.resource.data.createdAt <= request.time.toMillis() + 300000;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+             'uid', 'name', 'score', 'bits', 'distance', 'terrain',
+             'createdAt'
+           ])
+        && request.resource.data.uid == uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 16
+        && request.resource.data.terrain in ['normal', 'rain', 'autumn', 'snow']
+        && plausibleRun(request.resource.data)
+        && request.resource.data.score >= resource.data.score
+        && isInt(request.resource.data.createdAt)
+        && request.resource.data.createdAt <= request.time.toMillis() + 300000;
+      allow delete: if false;
+    }
+
+    // Everything else: denied for everyone equally.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
