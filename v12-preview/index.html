@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Empty inline icon: stops the browser fetching /favicon.ico, which
+         lives outside the space's routes and fails auth. -->
+    <link rel="icon" href="data:," />
+    <title>404 Runner</title>
+    <!-- Fast reopen after login: start the Firebase AUTH download (app +
+         auth only — Firestore loads later in the background) in parallel
+         with the game bundle, and warm the connections the session/cloud
+         fetches need, so restoring a saved login is not a serial wait
+         after React mounts. -->
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin />
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js" crossorigin />
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js" crossorigin />
+    <!-- Instant engine splash: pure inline HTML/CSS/SVG, so the very first
+         paint is the "MADE WITH MAHANT GAME ENGINE" splash (Unity-style)
+         while the bundle loads. React continues the exact opening flow:
+         engine splash -> app loading screen -> tutorial -> gameplay. -->
+    <style>
+      html, body { margin: 0; padding: 0; height: 100%; background: #05060a; }
+      #boot-splash {
+        position: fixed; inset: 0; z-index: 9999; overflow: hidden;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 0; padding: 18px 16px; text-align: center; box-sizing: border-box;
+        background: radial-gradient(80% 60% at 50% 42%, #101426 0%, #05060a 62%);
+        color: #fff;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      #boot-splash .engine-mark {
+        width: clamp(84px, 22vw, 112px); height: clamp(84px, 22vw, 112px);
+        filter: drop-shadow(0 0 22px rgba(0,229,255,0.35));
+        animation: engine-mark-in 0.9s cubic-bezier(0.2,1.4,0.4,1) both;
+      }
+      @keyframes engine-mark-in {
+        0% { opacity: 0; transform: scale(0.72) rotate(-6deg); }
+        60% { opacity: 1; transform: scale(1.05) rotate(1deg); }
+        100% { opacity: 1; transform: scale(1) rotate(0deg); }
+      }
+      #boot-splash .engine-made {
+        margin-top: 24px; font-size: 11px; font-weight: 800;
+        letter-spacing: 0.55em; color: rgba(255,255,255,0.6);
+        animation: engine-line-in 0.7s ease both;
+      }
+      #boot-splash .engine-name {
+        margin-top: 8px; line-height: 1;
+        font-family: "Arial Black", ui-sans-serif, system-ui, sans-serif;
+        font-size: clamp(40px, 11vw, 56px); font-weight: 900; letter-spacing: 0.08em;
+        animation: engine-line-in 0.7s ease 0.12s both;
+      }
+      #boot-splash .engine-sub {
+        margin-top: 10px; font-size: clamp(13px, 3.6vw, 17px); font-weight: 800;
+        letter-spacing: 0.62em; color: #8df3ff;
+        animation: engine-line-in 0.7s ease 0.24s both;
+      }
+      #boot-splash .engine-credit {
+        margin-top: 28px; font-size: 9px; font-weight: 700;
+        letter-spacing: 0.34em; color: rgba(255,255,255,0.4);
+        animation: engine-line-in 0.7s ease 0.4s both;
+      }
+      @keyframes engine-line-in {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      #boot-splash .boot-msg {
+        margin-top: 18px; font-size: 12.5px; line-height: 1.55;
+        color: #ffe9f4; max-width: 420px; min-height: 0;
+      }
+      #boot-splash button {
+        display: none; margin-top: 10px; padding: 12px 26px; border: 0; border-radius: 14px;
+        background: #00e5ff; color: #02141a; font: inherit; font-size: 14px;
+        font-weight: 800; letter-spacing: 0.14em; cursor: pointer;
+        box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot-splash .engine-mark, #boot-splash .engine-made,
+        #boot-splash .engine-name, #boot-splash .engine-sub,
+        #boot-splash .engine-credit { animation: none; }
+      }
+    </style>
+    <link rel="stylesheet" href="./main.css" /><script src="./main.js" type="module"></script>
+  </head>
+  <body>
+    <div data-generated-space-root="">
+      <div id="boot-splash" role="status" aria-label="Made with Mahant Game Engine — 404 Runner is loading">
+        <svg class="engine-mark" viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="boot-engine-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#00e5ff" />
+              <stop offset="55%" stop-color="#7c5cff" />
+              <stop offset="100%" stop-color="#ff2e88" />
+            </linearGradient>
+          </defs>
+          <polygon points="60,6 106,33 106,87 60,114 14,87 14,33" fill="rgba(10,14,32,0.65)" stroke="url(#boot-engine-grad)" stroke-width="5" stroke-linejoin="round" />
+          <path d="M60 60 L106 33 M60 60 L14 33 M60 60 L60 114" stroke="rgba(255,255,255,0.28)" stroke-width="2.5" fill="none" />
+          <path d="M37 84 V42 L60 65 L83 42 V84" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div class="engine-made">MADE WITH</div>
+        <div class="engine-name">MAHANT</div>
+        <div class="engine-sub">GAME ENGINE</div>
+        <div class="engine-credit">404 LAB TECH</div>
+        <div class="boot-msg" id="boot-msg"></div>
+        <button type="button" id="boot-reload">↻ RELOAD GAME</button>
+      </div>
+    </div>
+    <script>
+      // Boot watchdog. The engine splash above is pure HTML, so it paints even if
+      // the JS bundle never arrives (stalled connection, stale cached
+      // index pointing at a deleted hashed bundle, webview hiccup). This
+      // inline script is the only code guaranteed to run in that case, so
+      // it: (1) records exactly what failed, (2) auto-retries ONCE (only on a recorded failure or a fully stalled load) with a
+      // cache-busting URL, and (3) if still stuck, shows the
+      // failure detail + a reload button instead of loading forever.
+      (function () {
+        var problems = [];
+        function note(text) {
+          if (text && problems.indexOf(text) === -1 && problems.length < 3) {
+            problems.push(text);
+          }
+        }
+        function fileName(url) {
+          try { return String(url).split("/").pop().split("?")[0]; }
+          catch (e) { return "file"; }
+        }
+        // Resource failures (script/css/img) do not bubble: capture phase.
+        window.addEventListener("error", function (e) {
+          var t = e && e.target;
+          if (t && t !== window && (t.src || t.href)) {
+            var tag = (t.tagName || "file").toLowerCase();
+            if (tag === "img") return; // poster photo failing is cosmetic
+            note(tag + " failed to load: " + fileName(t.src || t.href));
+          } else if (e && e.message) {
+            note(String(e.message).slice(0, 140));
+          }
+        }, true);
+        window.addEventListener("unhandledrejection", function (e) {
+          var r = e && e.reason;
+          note(String((r && r.message) || r || "unknown error").slice(0, 140));
+        });
+
+        function booted() {
+          return !!window.__runnerBooted || !document.getElementById("boot-splash");
+        }
+        function bootCount() {
+          var m = /[?&]boot=(\d+)/.exec(location.search || "");
+          return m ? parseInt(m[1], 10) : 0;
+        }
+        function retryUrl() {
+          var base = location.href.split("#")[0];
+          var sep = base.indexOf("?") === -1 ? "?" : "&";
+          return base + sep + "boot=" + (bootCount() + 1) + "&t=" + Date.now();
+        }
+        var btn = document.getElementById("boot-reload");
+        if (btn) {
+          btn.addEventListener("click", function () {
+            // Cache-busting replace: a plain reload can re-serve the same
+            // stale cached page/bundle that got stuck in the first place.
+            try { location.replace(retryUrl()); }
+            catch (e) { location.reload(); }
+          });
+        }
+        function showStuck() {
+          if (booted()) return;
+          var msg = document.getElementById("boot-msg");
+          if (msg) {
+            msg.textContent = problems.length
+              ? "The game file could not start on this connection. Tap reload to try again. (" + problems.join(" · ") + ")"
+              : "Still loading — the connection looks slow. Tap reload to try again.";
+          }
+          if (btn) btn.style.display = "block";
+        }
+        function resourceCount() {
+          try { return performance.getEntriesByType("resource").length; }
+          catch (e) { return 0; }
+        }
+        function autoRetry() {
+          // One automatic retry clears most stalls/stale-cache cases
+          // without the player doing anything. The boot= count in the URL
+          // stops it looping if the retry also gets stuck.
+          if (bootCount() >= 1) { showStuck(); return; }
+          try { location.replace(retryUrl()); }
+          catch (e) { showStuck(); }
+        }
+        // A recorded script/CSS failure is definitive — the bundle is not
+        // coming. Retry once, quickly.
+        setTimeout(function () {
+          if (!booted() && problems.length) autoRetry();
+        }, 4000);
+        // No failure but slow: never restart a load that is still making
+        // progress (a legit bundle on a weak connection can need >7s).
+        // Offer the reload button, and only auto-retry when resource
+        // loading has completely stalled between checks.
+        var lastCount = -1;
+        function slowCheck() {
+          if (booted()) return;
+          if (problems.length) { autoRetry(); return; }
+          var count = resourceCount();
+          if (lastCount !== -1 && count === lastCount) { autoRetry(); return; }
+          lastCount = count;
+          var msg = document.getElementById("boot-msg");
+          if (msg) msg.textContent = "Still loading — the connection looks slow. Hang on, or tap reload.";
+          if (btn) btn.style.display = "block";
+          setTimeout(slowCheck, 9000);
+        }
+        setTimeout(slowCheck, 6500);
+      })();
+    </script>
+  </body>
+</html>
